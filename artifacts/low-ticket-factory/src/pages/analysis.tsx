@@ -3,10 +3,12 @@ import { useParams, Link } from "wouter";
 import { useGetAnalysisById } from "@workspace/api-client-react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { SalesPageModal } from "@/components/sales-page-modal";
-import { Loader2, ArrowLeft, Youtube, Eye, ThumbsUp, MessageSquare, Calendar, Tag, Target, AlertTriangle, Sparkles } from "lucide-react";
+import { Loader2, ArrowLeft, Youtube, Eye, ThumbsUp, MessageSquare, Calendar, Tag, Target, AlertTriangle, Sparkles, Zap, TrendingUp, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
+
+type ValidationLevel = "Low" | "Medium" | "High" | "Viral";
 
 export default function AnalysisResult() {
   const { id } = useParams();
@@ -28,6 +30,47 @@ export default function AnalysisResult() {
       case 'B': return 'from-blue-400 to-indigo-600 text-blue-950 border-blue-500/50';
       case 'C': return 'from-gray-400 to-slate-600 text-gray-950 border-gray-500/50';
       default: return 'from-primary to-blue-600 text-white border-primary/50';
+    }
+  };
+
+  const getValidationConfig = (level: ValidationLevel) => {
+    switch (level) {
+      case "Viral":
+        return {
+          icon: <Zap className="w-4 h-4" />,
+          bg: "bg-yellow-500/10 border-yellow-500/30",
+          text: "text-yellow-400",
+          badge: "bg-yellow-500/20 text-yellow-300",
+          bar: "bg-yellow-500",
+          barWidth: "w-full",
+        };
+      case "High":
+        return {
+          icon: <TrendingUp className="w-4 h-4" />,
+          bg: "bg-green-500/10 border-green-500/30",
+          text: "text-green-400",
+          badge: "bg-green-500/20 text-green-300",
+          bar: "bg-green-500",
+          barWidth: "w-3/4",
+        };
+      case "Medium":
+        return {
+          icon: <ShieldCheck className="w-4 h-4" />,
+          bg: "bg-blue-500/10 border-blue-500/30",
+          text: "text-blue-400",
+          badge: "bg-blue-500/20 text-blue-300",
+          bar: "bg-blue-500",
+          barWidth: "w-1/2",
+        };
+      default:
+        return {
+          icon: <AlertTriangle className="w-4 h-4" />,
+          bg: "bg-orange-500/10 border-orange-500/30",
+          text: "text-orange-400",
+          badge: "bg-orange-500/20 text-orange-300",
+          bar: "bg-orange-500",
+          barWidth: "w-1/4",
+        };
     }
   };
 
@@ -60,6 +103,9 @@ export default function AnalysisResult() {
   }
 
   const { videoInfo, potentialScore, productIdeas } = analysis;
+  const validationScore = (analysis as any).validationScore as { level: ValidationLevel; label: string; description: string; viewCount: number } | undefined;
+  const copyTriggers = (analysis as any).copyTriggers as string[] | undefined;
+  const validationConfig = validationScore ? getValidationConfig(validationScore.level) : null;
 
   return (
     <ProtectedRoute>
@@ -70,7 +116,7 @@ export default function AnalysisResult() {
         </Link>
 
         {/* Video Info Header */}
-        <div className="glass-card rounded-3xl p-6 md:p-8 mb-12 relative overflow-hidden">
+        <div className="glass-card rounded-3xl p-6 md:p-8 mb-6 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[80px] rounded-full mix-blend-screen pointer-events-none"></div>
           
           <div className="flex flex-col md:flex-row gap-8 relative z-10">
@@ -106,20 +152,65 @@ export default function AnalysisResult() {
                 </div>
               </div>
 
-              {/* Score Badge */}
-              <div className="mt-auto">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-2">Potencial de Vendas</p>
-                <div className={`inline-flex items-center gap-4 px-5 py-3 rounded-2xl bg-gradient-to-r ${getScoreColor(potentialScore.grade)}`}>
-                  <div className="text-3xl font-black font-display drop-shadow-md">{potentialScore.grade}</div>
-                  <div className="border-l border-current/20 pl-4">
-                    <div className="font-bold text-sm tracking-tight">{potentialScore.label}</div>
-                    <div className="text-xs opacity-90 font-medium">{potentialScore.reason}</div>
+              {/* Score Badges Row */}
+              <div className="flex flex-wrap gap-4 mt-auto">
+                <div>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-2">Potencial de Vendas</p>
+                  <div className={`inline-flex items-center gap-4 px-5 py-3 rounded-2xl bg-gradient-to-r ${getScoreColor(potentialScore.grade)}`}>
+                    <div className="text-3xl font-black font-display drop-shadow-md">{potentialScore.grade}</div>
+                    <div className="border-l border-current/20 pl-4">
+                      <div className="font-bold text-sm tracking-tight">{potentialScore.label}</div>
+                      <div className="text-xs opacity-90 font-medium">{potentialScore.reason}</div>
+                    </div>
                   </div>
                 </div>
+
+                {validationScore && validationConfig && (
+                  <div>
+                    <p className="text-xs text-muted-foreground uppercase tracking-wider font-bold mb-2">Validação de Mercado</p>
+                    <div className={`inline-flex items-center gap-3 px-4 py-3 rounded-2xl border ${validationConfig.bg}`}>
+                      <span className={validationConfig.text}>{validationConfig.icon}</span>
+                      <div>
+                        <div className={`font-bold text-sm ${validationConfig.text}`}>{validationScore.label}</div>
+                        <div className="flex items-center gap-2 mt-1">
+                          <div className="w-20 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full ${validationConfig.bar} ${validationConfig.barWidth}`}></div>
+                          </div>
+                          <span className="text-xs text-muted-foreground">{validationScore.level}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
+
+        {/* Copy Triggers */}
+        {copyTriggers && copyTriggers.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-primary/5 border border-primary/20 rounded-2xl px-6 py-4 mb-8 flex flex-wrap items-center gap-3"
+          >
+            <div className="flex items-center gap-2 text-primary font-bold text-sm shrink-0">
+              <Sparkles className="w-4 h-4" />
+              Gatilhos de Copy Detectados:
+            </div>
+            {copyTriggers.map((trigger) => (
+              <span
+                key={trigger}
+                className="px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-semibold border border-primary/25"
+              >
+                {trigger}
+              </span>
+            ))}
+            <p className="text-xs text-muted-foreground ml-auto hidden md:block">
+              Extraídos do título · já validados pelo mercado
+            </p>
+          </motion.div>
+        )}
 
         {/* Products Grid */}
         <div className="mb-8 flex items-end justify-between">

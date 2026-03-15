@@ -45,6 +45,14 @@ export interface AnalyzeVideoRequest {
   videoUrl: string;
 }
 
+export interface ValidationScore {
+  /** Low | Medium | High | Viral */
+  level: string;
+  label: string;
+  description: string;
+  viewCount: number;
+}
+
 export interface PotentialScore {
   grade: string;
   label: string;
@@ -77,6 +85,9 @@ export interface AnalysisResult {
   userId: string;
   videoInfo: VideoInfo;
   potentialScore: PotentialScore;
+  validationScore: ValidationScore;
+  /** Copy trigger words extracted from the video title */
+  copyTriggers: string[];
   productIdeas: ProductIdea[];
   createdAt: string;
 }

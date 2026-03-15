@@ -7,6 +7,7 @@
  */
 import type { PotentialScore } from "./potentialScore";
 import type { ProductIdea } from "./productIdea";
+import type { ValidationScore } from "./validationScore";
 import type { VideoInfo } from "./videoInfo";
 
 export interface AnalysisResult {
@@ -14,6 +15,9 @@ export interface AnalysisResult {
   userId: string;
   videoInfo: VideoInfo;
   potentialScore: PotentialScore;
+  validationScore: ValidationScore;
+  /** Copy trigger words extracted from the video title */
+  copyTriggers: string[];
   productIdeas: ProductIdea[];
   createdAt: string;
 }

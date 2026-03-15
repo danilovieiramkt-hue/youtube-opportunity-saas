@@ -124,6 +124,15 @@ export const AnalyzeVideoResponse = zod.object({
     label: zod.string(),
     reason: zod.string(),
   }),
+  validationScore: zod.object({
+    level: zod.string().describe("Low | Medium | High | Viral"),
+    label: zod.string(),
+    description: zod.string(),
+    viewCount: zod.number(),
+  }),
+  copyTriggers: zod
+    .array(zod.string())
+    .describe("Copy trigger words extracted from the video title"),
   productIdeas: zod.array(
     zod.object({
       title: zod.string(),
@@ -168,6 +177,15 @@ export const GetAnalysisHistoryResponse = zod.object({
         label: zod.string(),
         reason: zod.string(),
       }),
+      validationScore: zod.object({
+        level: zod.string().describe("Low | Medium | High | Viral"),
+        label: zod.string(),
+        description: zod.string(),
+        viewCount: zod.number(),
+      }),
+      copyTriggers: zod
+        .array(zod.string())
+        .describe("Copy trigger words extracted from the video title"),
       productIdeas: zod.array(
         zod.object({
           title: zod.string(),
@@ -216,6 +234,15 @@ export const GetAnalysisByIdResponse = zod.object({
     label: zod.string(),
     reason: zod.string(),
   }),
+  validationScore: zod.object({
+    level: zod.string().describe("Low | Medium | High | Viral"),
+    label: zod.string(),
+    description: zod.string(),
+    viewCount: zod.number(),
+  }),
+  copyTriggers: zod
+    .array(zod.string())
+    .describe("Copy trigger words extracted from the video title"),
   productIdeas: zod.array(
     zod.object({
       title: zod.string(),

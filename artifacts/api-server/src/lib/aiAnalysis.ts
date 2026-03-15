@@ -21,6 +21,79 @@ export interface PotentialScore {
   reason: string;
 }
 
+export interface ValidationScore {
+  level: "Low" | "Medium" | "High" | "Viral";
+  label: string;
+  description: string;
+  viewCount: number;
+}
+
+const COPY_TRIGGER_WORDS = [
+  "fácil",
+  "facil",
+  "rápido",
+  "rapido",
+  "iniciante",
+  "passo a passo",
+  "barato",
+  "lucrativo",
+  "simples",
+  "sem experiência",
+  "sem experiencia",
+  "do zero",
+  "gratuito",
+  "grátis",
+  "gratis",
+  "ganhar dinheiro",
+  "renda extra",
+  "em casa",
+  "online",
+];
+
+export function computeValidationScore(viewCount: number): ValidationScore {
+  if (viewCount >= 200000) {
+    return {
+      level: "Viral",
+      label: "Validação Viral",
+      description: `${(viewCount / 1000).toFixed(0)}k visualizações — copy viral, demanda de mercado comprovada`,
+      viewCount,
+    };
+  } else if (viewCount >= 50000) {
+    return {
+      level: "High",
+      label: "Validação Alta",
+      description: `${(viewCount / 1000).toFixed(0)}k visualizações — título validado com audiência ampla`,
+      viewCount,
+    };
+  } else if (viewCount >= 10000) {
+    return {
+      level: "Medium",
+      label: "Validação Média",
+      description: `${(viewCount / 1000).toFixed(0)}k visualizações — audiência razoável para explorar`,
+      viewCount,
+    };
+  } else {
+    return {
+      level: "Low",
+      label: "Validação Baixa",
+      description: `${(viewCount / 1000).toFixed(1)}k visualizações — sem validação de mercado suficiente`,
+      viewCount,
+    };
+  }
+}
+
+export function extractCopyTriggers(title: string): string[] {
+  const titleLower = title.toLowerCase();
+  const found: string[] = [];
+  for (const trigger of COPY_TRIGGER_WORDS) {
+    if (titleLower.includes(trigger)) {
+      const display = trigger.charAt(0).toUpperCase() + trigger.slice(1);
+      if (!found.includes(display)) found.push(display);
+    }
+  }
+  return found;
+}
+
 export function computePotentialScore(viewCount: number, commentCount: number, likeCount: number): PotentialScore {
   if (viewCount >= 300000) {
     return {
@@ -43,20 +116,27 @@ export function computePotentialScore(viewCount: number, commentCount: number, l
   } else {
     return {
       grade: "C",
-      label: "Potencial Baixo",
+      label: "Potencial Moderado",
       reason: `${(viewCount / 1000).toFixed(0)}k visualizações — audiência ainda pequena para escalar`,
     };
   }
 }
 
-export async function generateProductIdeas(videoData: YouTubeVideoData): Promise<ProductIdea[]> {
+export async function generateProductIdeas(
+  videoData: YouTubeVideoData,
+  copyTriggers: string[],
+): Promise<ProductIdea[]> {
   const commentsSection = videoData.topComments.length > 0
     ? `\nCOMENTÁRIOS DO PÚBLICO (extraídos do vídeo):\n${videoData.topComments.map((c, i) => `${i + 1}. "${c}"`).join("\n")}`
     : "";
 
-  const prompt = `Você é um especialista em criação de produtos digitais low ticket (R$17 a R$47) para o mercado brasileiro.
+  const triggersSection = copyTriggers.length > 0
+    ? `\nGATILHOS DE COPY DETECTADOS NO TÍTULO: ${copyTriggers.join(", ")}\n(Use esses gatilhos para nomear e descrever os produtos — eles já foram validados pelo mercado)`
+    : "";
 
-Analise o vídeo do YouTube abaixo e gere 10 ideias de produtos digitais que poderiam ser criados com base no conteúdo, na audiência e nas dores reais dos comentários.
+  const prompt = `Você é um especialista em criação de produtos digitais low ticket para o mercado brasileiro.
+
+Analise o vídeo do YouTube abaixo e gere 10 ideias de produtos digitais com base no conteúdo, nos comentários e nos gatilhos de copy já validados pelo título viral do vídeo.
 
 DADOS DO VÍDEO:
 - Título: ${videoData.title}
@@ -64,17 +144,17 @@ DADOS DO VÍDEO:
 - Visualizações: ${videoData.viewCount.toLocaleString("pt-BR")}
 - Likes: ${videoData.likeCount.toLocaleString("pt-BR")}
 - Comentários: ${videoData.commentCount.toLocaleString("pt-BR")}
-- Descrição: ${videoData.description.slice(0, 800)}${commentsSection}
+- Descrição: ${videoData.description.slice(0, 800)}${triggersSection}${commentsSection}
 
-Retorne um objeto JSON com a chave "products" contendo uma lista com EXATAMENTE 10 ideias de produtos.
+Retorne um objeto JSON com a chave "products" contendo EXATAMENTE 10 ideias de produtos.
 
 Cada produto deve ter:
-- "title": nome curto e chamativo do produto
-- "description": promessa principal em 2-3 frases (o que entrega e por que comprar agora)
-- "format": formato do produto (escolha entre: PDF, Checklist, Mini-curso, Template, Planilha, Script, Ebook, Swipe File)
-- "priceRange": preço sugerido (escolha entre: "R$17", "R$27", "R$37" ou "R$47")
+- "title": nome curto e chamativo, preferencialmente usando os gatilhos detectados do título
+- "description": promessa principal em 2-3 frases diretas (o que entrega e por que comprar agora)
+- "format": formato do produto (escolha entre: Ebook, Checklist, Mini-curso, Template, Planilha, Script, Swipe File)
+- "priceRange": preço sugerido (escolha entre: "R$17", "R$27", "R$37", "R$47", "R$57" ou "R$67")
 - "targetAudience": público-alvo específico (ex: "Mães de primeira viagem", "Freelancers iniciantes")
-- "painPoint": problema exato que resolve (ex: "Não sabe como criar uma rotina de estudos consistente")
+- "painPoint": problema exato que resolve
 
 Responda APENAS com o JSON, sem markdown.`;
 

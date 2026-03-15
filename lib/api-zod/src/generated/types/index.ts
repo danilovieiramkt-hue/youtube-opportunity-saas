@@ -25,4 +25,5 @@ export * from "./productIdea";
 export * from "./salesPageData";
 export * from "./salesPageResponse";
 export * from "./salesPageSection";
+export * from "./validationScore";
 export * from "./videoInfo";

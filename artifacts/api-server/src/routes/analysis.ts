@@ -10,10 +10,38 @@ import {
   GenerateSalesPageResponse,
 } from "@workspace/api-zod";
 import { extractVideoId, fetchYouTubeVideoData } from "../lib/youtube";
-import { computePotentialScore, generateProductIdeas } from "../lib/aiAnalysis";
+import {
+  computePotentialScore,
+  computeValidationScore,
+  extractCopyTriggers,
+  generateProductIdeas,
+} from "../lib/aiAnalysis";
 import { generateSalesPageContent } from "../lib/salesPageGenerator";
 
 const router: IRouter = Router();
+
+function buildAnalysisResult(analysis: typeof analysesTable.$inferSelect) {
+  return {
+    id: analysis.id,
+    userId: analysis.userId,
+    videoInfo: {
+      videoId: analysis.videoId,
+      title: analysis.videoTitle,
+      channelName: analysis.channelName,
+      viewCount: analysis.viewCount,
+      likeCount: analysis.likeCount,
+      commentCount: analysis.commentCount,
+      publishedAt: analysis.publishedAt,
+      description: analysis.description,
+      thumbnailUrl: analysis.thumbnailUrl,
+    },
+    potentialScore: analysis.potentialScore,
+    validationScore: analysis.validationScore,
+    copyTriggers: (analysis.copyTriggers ?? []) as string[],
+    productIdeas: analysis.productIdeas,
+    createdAt: analysis.createdAt.toISOString(),
+  };
+}
 
 router.post("/analyze", async (req: Request, res: Response) => {
   if (!req.isAuthenticated()) {
@@ -50,11 +78,22 @@ router.post("/analyze", async (req: Request, res: Response) => {
     return;
   }
 
+  const validationScore = computeValidationScore(videoData.viewCount);
+
+  if (validationScore.level === "Low") {
+    res.status(422).json({
+      error: "Este vídeo ainda não possui validação de mercado suficiente.",
+      validationScore,
+    });
+    return;
+  }
+
+  const copyTriggers = extractCopyTriggers(videoData.title);
   const potentialScore = computePotentialScore(videoData.viewCount, videoData.commentCount, videoData.likeCount);
 
   let productIdeas;
   try {
-    productIdeas = await generateProductIdeas(videoData);
+    productIdeas = await generateProductIdeas(videoData, copyTriggers);
   } catch (err: any) {
     console.error("AI generation error:", err);
     res.status(500).json({ error: "Erro ao gerar ideias de produto" });
@@ -73,28 +112,12 @@ router.post("/analyze", async (req: Request, res: Response) => {
     description: videoData.description,
     thumbnailUrl: videoData.thumbnailUrl,
     potentialScore: potentialScore as unknown as Record<string, unknown>,
+    validationScore: validationScore as unknown as Record<string, unknown>,
+    copyTriggers: copyTriggers as unknown as Record<string, unknown>[],
     productIdeas: productIdeas as unknown as Record<string, unknown>[],
   }).returning();
 
-  const result = AnalyzeVideoResponse.parse({
-    id: analysis.id,
-    userId: analysis.userId,
-    videoInfo: {
-      videoId: analysis.videoId,
-      title: analysis.videoTitle,
-      channelName: analysis.channelName,
-      viewCount: analysis.viewCount,
-      likeCount: analysis.likeCount,
-      commentCount: analysis.commentCount,
-      publishedAt: analysis.publishedAt,
-      description: analysis.description,
-      thumbnailUrl: analysis.thumbnailUrl,
-    },
-    potentialScore: analysis.potentialScore,
-    productIdeas: analysis.productIdeas,
-    createdAt: analysis.createdAt.toISOString(),
-  });
-
+  const result = AnalyzeVideoResponse.parse(buildAnalysisResult(analysis));
   res.json(result);
 });
 
@@ -112,24 +135,7 @@ router.get("/history", async (req: Request, res: Response) => {
     .limit(50);
 
   const result = GetAnalysisHistoryResponse.parse({
-    analyses: analyses.map((a) => ({
-      id: a.id,
-      userId: a.userId,
-      videoInfo: {
-        videoId: a.videoId,
-        title: a.videoTitle,
-        channelName: a.channelName,
-        viewCount: a.viewCount,
-        likeCount: a.likeCount,
-        commentCount: a.commentCount,
-        publishedAt: a.publishedAt,
-        description: a.description,
-        thumbnailUrl: a.thumbnailUrl,
-      },
-      potentialScore: a.potentialScore,
-      productIdeas: a.productIdeas,
-      createdAt: a.createdAt.toISOString(),
-    })),
+    analyses: analyses.map(buildAnalysisResult),
   });
 
   res.json(result);
@@ -157,25 +163,7 @@ router.get("/:id", async (req: Request, res: Response) => {
     return;
   }
 
-  const result = GetAnalysisByIdResponse.parse({
-    id: analysis.id,
-    userId: analysis.userId,
-    videoInfo: {
-      videoId: analysis.videoId,
-      title: analysis.videoTitle,
-      channelName: analysis.channelName,
-      viewCount: analysis.viewCount,
-      likeCount: analysis.likeCount,
-      commentCount: analysis.commentCount,
-      publishedAt: analysis.publishedAt,
-      description: analysis.description,
-      thumbnailUrl: analysis.thumbnailUrl,
-    },
-    potentialScore: analysis.potentialScore,
-    productIdeas: analysis.productIdeas,
-    createdAt: analysis.createdAt.toISOString(),
-  });
-
+  const result = GetAnalysisByIdResponse.parse(buildAnalysisResult(analysis));
   res.json(result);
 });
 

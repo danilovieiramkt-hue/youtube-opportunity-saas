@@ -155,6 +155,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          description: Video does not have enough market validation (Low validation)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /analysis/history:
     get:
       operationId: getAnalysisHistory
@@ -326,6 +332,23 @@ components:
           type: string
       required:
         - videoUrl
+    ValidationScore:
+      type: object
+      properties:
+        level:
+          type: string
+          description: "Low | Medium | High | Viral"
+        label:
+          type: string
+        description:
+          type: string
+        viewCount:
+          type: integer
+      required:
+        - level
+        - label
+        - description
+        - viewCount
     PotentialScore:
       type: object
       properties:
@@ -403,6 +426,13 @@ components:
           $ref: "#/components/schemas/VideoInfo"
         potentialScore:
           $ref: "#/components/schemas/PotentialScore"
+        validationScore:
+          $ref: "#/components/schemas/ValidationScore"
+        copyTriggers:
+          type: array
+          items:
+            type: string
+          description: Copy trigger words extracted from the video title
         productIdeas:
           type: array
           items:
@@ -414,6 +444,8 @@ components:
         - userId
         - videoInfo
         - potentialScore
+        - validationScore
+        - copyTriggers
         - productIdeas
         - createdAt
     AnalysisHistoryResponse:

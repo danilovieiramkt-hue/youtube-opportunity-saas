@@ -15,6 +15,8 @@ export const analysesTable = pgTable("analyses", {
   description: text("description").notNull().default(""),
   thumbnailUrl: text("thumbnail_url").notNull().default(""),
   potentialScore: jsonb("potential_score").notNull(),
+  validationScore: jsonb("validation_score").notNull().default({}),
+  copyTriggers: jsonb("copy_triggers").notNull().default([]),
   productIdeas: jsonb("product_ideas").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
