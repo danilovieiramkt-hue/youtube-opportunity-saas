@@ -1,0 +1,17 @@
+packages:
+  "framer-motion": "For page transitions, staggered list animations, and fluid micro-interactions"
+  "clsx": "For conditional class names"
+  "tailwind-merge": "For merging tailwind classes safely"
+  "date-fns": "For formatting analysis history dates"
+
+images:
+  - path: "artifacts/low-ticket-factory/public/images/hero-bg.png"
+    description: "Dark, abstract, premium 3D mesh gradient background in deep navy blue, vibrant violet, and electric cyan. Subtle glassmorphism light leaks, highly polished, tech SaaS aesthetic."
+    aspect_ratio: "16:9"
+  - path: "artifacts/low-ticket-factory/public/images/abstract-shape.png"
+    description: "A floating 3D geometric glass shape (like a twisted torus or sphere) with glowing purple and blue edges on a transparent background. Premium SaaS aesthetic."
+    aspect_ratio: "1:1"
+
+notes:
+  - Using @workspace/replit-auth-web for authentication.
+  - Using @workspace/api-client-react for data fetching.

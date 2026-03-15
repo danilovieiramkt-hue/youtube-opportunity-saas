@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Low Ticket Factory"
+version = "1.0.0"
+id = "artifacts/low-ticket-factory"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 22212
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/low-ticket-factory run dev"
+
+[services.env]
+PORT = "22212"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/low-ticket-factory", "run", "build"]
+publicDir = "artifacts/low-ticket-factory/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
