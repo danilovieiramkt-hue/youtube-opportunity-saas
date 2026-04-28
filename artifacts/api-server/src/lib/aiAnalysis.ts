@@ -159,7 +159,7 @@ Cada produto deve ter:
 Responda APENAS com o JSON, sem markdown.`;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.2",
+    model: "gpt-4o",
     max_completion_tokens: 8192,
     messages: [{ role: "user", content: prompt }],
   });

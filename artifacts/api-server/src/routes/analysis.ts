@@ -17,6 +17,7 @@ import {
   generateProductIdeas,
 } from "../lib/aiAnalysis";
 import { generateSalesPageContent } from "../lib/salesPageGenerator";
+import { generateAnalysisPDF } from "../lib/pdfGenerator";
 
 const router: IRouter = Router();
 
@@ -229,6 +230,60 @@ router.post("/:id/sales-page", async (req: Request, res: Response) => {
   });
 
   res.json(result);
+});
+
+router.get("/:id/export-pdf", async (req: Request, res: Response) => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const id = parseInt(String(req.params.id), 10);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
+  }
+
+  const [analysis] = await db
+    .select()
+    .from(analysesTable)
+    .where(eq(analysesTable.id, id));
+
+  if (!analysis || analysis.userId !== req.user.id) {
+    res.status(404).json({ error: "Análise não encontrada" });
+    return;
+  }
+
+  try {
+    const pdfStream = generateAnalysisPDF({
+      videoInfo: {
+        videoId: analysis.videoId,
+        title: analysis.videoTitle,
+        channelName: analysis.channelName,
+        viewCount: analysis.viewCount,
+        likeCount: analysis.likeCount,
+        commentCount: analysis.commentCount,
+        publishedAt: analysis.publishedAt,
+        description: analysis.description,
+        thumbnailUrl: analysis.thumbnailUrl,
+      },
+      potentialScore: analysis.potentialScore as any,
+      validationScore: analysis.validationScore as any,
+      copyTriggers: (analysis.copyTriggers ?? []) as string[],
+      productIdeas: (analysis.productIdeas ?? []) as any[],
+    });
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="analise-${analysis.videoTitle.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-${analysis.id}.pdf"`
+    );
+
+    pdfStream.pipe(res);
+  } catch (err: any) {
+    console.error("PDF generation error:", err);
+    res.status(500).json({ error: "Erro ao gerar PDF" });
+  }
 });
 
 export default router;

@@ -3,7 +3,7 @@ import { useParams, Link } from "wouter";
 import { useGetAnalysisById } from "@workspace/api-client-react";
 import { ProtectedRoute } from "@/components/protected-route";
 import { SalesPageModal } from "@/components/sales-page-modal";
-import { Loader2, ArrowLeft, Youtube, Eye, ThumbsUp, MessageSquare, Calendar, Tag, Target, AlertTriangle, Sparkles, Zap, TrendingUp, ShieldCheck } from "lucide-react";
+import { Loader2, ArrowLeft, Youtube, Eye, ThumbsUp, MessageSquare, Calendar, Tag, Target, AlertTriangle, Sparkles, Zap, TrendingUp, ShieldCheck, Download } from "lucide-react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { motion } from "framer-motion";
@@ -17,10 +17,42 @@ export default function AnalysisResult() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedProductIndex, setSelectedProductIndex] = useState<number | null>(null);
+  const [isPdfLoading, setIsPdfLoading] = useState(false);
 
   const openSalesPage = (index: number) => {
     setSelectedProductIndex(index);
     setModalOpen(true);
+  };
+
+  const downloadPDF = async () => {
+    setIsPdfLoading(true);
+    try {
+      const response = await fetch(`/api/analyses/${analysisId}/export-pdf`, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        throw new Error("Erro ao baixar PDF");
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const fileName = analysis?.videoInfo.title
+        ? `analise-${analysis.videoInfo.title.replace(/[^a-z0-9]/gi, "-").toLowerCase()}-${analysisId}.pdf`
+        : `analise-${analysisId}.pdf`;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error("Erro ao baixar PDF:", error);
+      alert("Erro ao gerar PDF. Tente novamente.");
+    } finally {
+      setIsPdfLoading(false);
+    }
   };
 
   const getScoreColor = (grade: string) => {
@@ -211,6 +243,26 @@ export default function AnalysisResult() {
             </p>
           </motion.div>
         )}
+
+        {/* Export PDF Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-r from-primary/10 to-transparent border border-primary/30 rounded-2xl px-6 py-4 mb-8 flex items-center justify-between"
+        >
+          <div>
+            <h3 className="text-white font-bold text-sm">Exportar Análise Completa</h3>
+            <p className="text-xs text-muted-foreground mt-1">Baixe um relatório em PDF com todos os detalhes da análise, ideias de produtos e roteiro de vendas.</p>
+          </div>
+          <button
+            onClick={downloadPDF}
+            disabled={isPdfLoading}
+            className="ml-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            {isPdfLoading ? "Gerando..." : "Baixar PDF"}
+          </button>
+        </motion.div>
 
         {/* Products Grid */}
         <div className="mb-8 flex items-end justify-between">
